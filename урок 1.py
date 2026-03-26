@@ -1,70 +1,88 @@
-
 import pygame
-
 
 pygame.init()
 
-
 FPS = 60
-
 
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 700
 
-
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
-pygame.display.set_caption("очень классная игра, которую надо выложить в стим")
-background_img = pygame.image.load("img/pole.jpg")
-screen.blit(background_img, (0, 0))
-clock = pygame.time.Clock()
-running = True
+pygame.display.set_caption("")
 
+background_img = pygame.image.load("img/pole.jpg")
+
+clock = pygame.time.Clock()
 
 dt = 0
 
 
-player_pos = pygame.Vector2(screen.get_width() / 2, screen.get_height() / 2)
+class Player:
+    def __init__(self, x, y):
+        self.pos = pygame.Vector2(x, y)
+        self.target_pos = None
+        self.speed = 300
+        self.radius = 15
+        self.img_player = pygame.image.load("img/cool cat.png")
+        self.img_player = pygame.transform.scale(self.img_player, (100, 100))
+
+    def handle_event(self, event):
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1:  # только ЛКМ
+                self.target_pos = pygame.Vector2(event.pos)
+
+    def update(self, dt):
+        if self.target_pos:
+            direction = self.target_pos - self.pos
+            distance = direction.length()
+
+            if distance < 5:
+                self.pos = self.target_pos
+                self.target_pos = None
+            else:
+                direction = direction.normalize()
+                self.pos += direction * self.speed * dt
+
+        # работает, если нет цели
+        keys = pygame.key.get_pressed()
+        if not self.target_pos:
+            if keys[pygame.K_w]:
+                self.pos.y -= self.speed * dt
+            if keys[pygame.K_s]:
+                self.pos.y += self.speed * dt
+            if keys[pygame.K_a]:
+                self.pos.x -= self.speed * dt
+            if keys[pygame.K_d]:
+                self.pos.x += self.speed * dt
+
+
+        self.pos.x = max(0, min(self.pos.x, SCREEN_WIDTH))
+        self.pos.y = max(0, min(self.pos.y, SCREEN_HEIGHT))
+
+    def draw(self, surface):
+        rect = self.img_player.get_rect(center=self.pos)
+        surface.blit(self.img_player, rect)
+
+
+
+player = Player(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+
+running = True
 
 while running:
-
-    screen.blit(background_img, (0, 0))
-
+    dt = clock.tick(FPS) / 1000
 
     for event in pygame.event.get():
-
         if event.type == pygame.QUIT:
-
             running = False
 
+        player.handle_event(event)
 
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            print(f"Нажата кнопка: {event.button}")
+    player.update(dt)
 
-            print(f"Позиция: {event.pos}")
-
-        if event.type == pygame.MOUSEBUTTONUP:
-            print(f"Отпущена кнопка: {event.button}")
-            print(f"Позиция: {event.pos}")
-
-    player = pygame.image.load("img/cool cat.png")
-    screen.blit(player, (100, 100))
-    #pygame.draw.circle(screen, "red", player_pos, 40)
-
-
-    key = pygame.key.get_pressed()
-    if key[pygame.K_w]:
-        if player_pos.y >= 300 * dt: player_pos.y -= 300 * dt
-    if key[pygame.K_s]:
-        if player_pos.y <= screen.get_height() - 300 * dt: player_pos.y += 300 * dt
-    if key[pygame.K_a]:
-        if player_pos.x >= 300 * dt: player_pos.x -= 300 * dt
-    if key[pygame.K_d]:
-        if player_pos.x <= screen.get_width() - 300 * dt: player_pos.x += 300 * dt
-
+    screen.blit(background_img, (0, 0))
+    player.draw(screen)
 
     pygame.display.flip()
-
-
-    dt = clock.tick(FPS) / 1000
 
 pygame.quit()
