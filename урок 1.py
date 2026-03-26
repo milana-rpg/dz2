@@ -53,51 +53,39 @@ class Projectile:
 class Player:
     def __init__(self, x, y):
         self.pos = pygame.Vector2(x, y)
-        self.target_pos = None
-        self.speed = 300
-        self.radius = 15
+        self.radius = 50
         self.projectile = None
+        self.dragging = False
+        self.drag_offset = pygame.Vector2(0, 0)
         self.img_player = pygame.image.load("img/cool cat.png")
         self.img_player = pygame.transform.scale(self.img_player, (100, 100))
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
-                self.target_pos = pygame.Vector2(event.pos)
+                mouse_pos = pygame.Vector2(event.pos)
+                if (mouse_pos - self.pos).length() <= self.radius:
+                    self.dragging = True
+                    self.drag_offset = self.pos - mouse_pos
+
         if event.button == 3:
             if self.projectile is None or not self.projectile.active:
                 self.projectile = Projectile(self.pos, event.pos)
+        if event.type == pygame.MOUSEBUTTONUP:
+            if event.button == 1:
+                self.dragging = False
+
+        if event.type == pygame.MOUSEMOTION:
+            if self.dragging:
+                mouse_pos = pygame.Vector2(event.pos)
+                self.pos = mouse_pos + self.drag_offset
 
     def update(self, dt):
-        if self.target_pos:
-            direction = self.target_pos - self.pos
-            distance = direction.length()
-
-            if distance < 5:
-                self.pos = self.target_pos
-                self.target_pos = None
-            else:
-                direction = direction.normalize()
-                self.pos += direction * self.speed * dt
-
         if self.projectile:
             self.projectile.update(dt)
             if not self.projectile.active:
                 self.projectile = None
-
-        # работает, если нет цели
-        keys = pygame.key.get_pressed()
-        if not self.target_pos:
-            if keys[pygame.K_w]:
-                self.pos.y -= self.speed * dt
-            if keys[pygame.K_s]:
-                self.pos.y += self.speed * dt
-            if keys[pygame.K_a]:
-                self.pos.x -= self.speed * dt
-            if keys[pygame.K_d]:
-                self.pos.x += self.speed * dt
-
-
+                
         self.pos.x = max(0, min(self.pos.x, SCREEN_WIDTH))
         self.pos.y = max(0, min(self.pos.y, SCREEN_HEIGHT))
 
